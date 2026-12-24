@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090711">
+  <title>Let It Bloom</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Georgia, "Times New Roman", serif;
+      background: #090711;
+      color: #fff1f6;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(84, 31, 74, .40), transparent 49%),
+        radial-gradient(ellipse at 18% 25%, rgba(26, 61, 110, .22), transparent 36%),
+        #090711;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .title {
+      position: fixed;
+      top: clamp(20px, 5vh, 48px);
+      left: clamp(20px, 4vw, 48px);
+      z-index: 1;
+      margin: 0;
+      color: rgba(255, 232, 241, .78);
+      font-size: clamp(13px, 1.7vw, 18px);
+      font-weight: 400;
+      letter-spacing: .38em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .message {
+      position: fixed;
+      left: 50%;
+      bottom: clamp(24px, 5vh, 48px);
+      z-index: 1;
+      transform: translateX(-50%);
+      margin: 0;
+      color: #ffd1e1;
+      font-size: clamp(20px, 3vw, 32px);
+      font-style: italic;
+      text-shadow: 0 0 24px rgba(255, 91, 150, .48);
+      white-space: nowrap;
+    }
+
+    .music {
+      position: fixed;
+      right: 18px;
+      top: 18px;
+      z-index: 2;
+      width: min(352px, calc(100vw - 36px));
+      padding: 10px;
+      border: 1px solid rgba(255, 220, 234, .15);
+      border-radius: 16px;
+      background: rgba(14, 11, 22, .76);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
+      backdrop-filter: blur(12px);
+    }
+
+    .music iframe {
+      display: block;
+      width: 100%;
+      height: 152px;
+      border: 0;
+      border-radius: 10px;
+    }
+
+    .music-note {
+      margin: 8px 4px 2px;
+      color: rgba(255, 232, 241, .72);
+      font: 12px/1.4 system-ui, sans-serif;
+      text-align: center;
+    }
+
+    .music-note a {
+      color: #ffc2d8;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (max-width: 560px) {
+      .music {
+        right: 10px;
+        top: 46px;
+        width: min(280px, calc(100vw - 20px));
+      }
+
+      .music iframe { height: 152px; }
+      .title { top: 12px; left: 12px; font-size: 12px; letter-spacing: .25em; }
+      .message { bottom: 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      canvas { opacity: .9; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="garden" aria-label="Animated red roses, blue tulips, and a pink flower"></canvas>
+  <h1 class="title">Let it bloom</h1>
+  <p class="message">I love you my girl</p>
+
+  <aside class="music" aria-label="Coming Up Roses by Harry Styles">
+    <iframe
+      title="Coming Up Roses by Harry Styles on Spotify"
+      src="https://open.spotify.com/embed/track/0QPdjsMOUhwouq1NS3HwfQ?utm_source=generator&amp;theme=0&amp;autoplay=1"
+      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+      loading="eager">
+    </iframe>
+    <p class="music-note">If Spotify doesn’t autoplay, press play in the player or <a href="https://open.spotify.com/track/0QPdjsMOUhwouq1NS3HwfQ?si=2e188a5ceead4f2d" target="_blank" rel="noopener">open Spotify</a>.</p>
+  </aside>
+
+  <script>
+    const canvas = document.getElementById("garden");
+    const ctx = canvas.getContext("2d");
+    const base = document.createElement("canvas");
+    const baseCtx = base.getContext("2d");
+    const glowCanvases = [document.createElement("canvas"), document.createElement("canvas")];
+    const glowContexts = glowCanvases.map(c => c.getContext("2d"));
+    const DURATION = 14;
+    const BLOW_START = 8.4;
+    const FPS = 30;
+    const RAMP = ".:;=+*xo%#&@";
+    const MESSAGE = "let it bloom ";
+    const TYPED = "bloom()";
+    const GLITCH = "01<>{}[]#$%&*+=?!ABXZ";
+    const LIGHT = [-.45, -.75, .9];
+    const ELEV = 55 * Math.PI / 180;
+    const CAM_D = [0, -Math.cos(ELEV), Math.sin(ELEV)];
+    const CAM_UP = [0, Math.sin(ELEV), Math.cos(ELEV)];
+    const CAM_RIGHT = [1, 0, 0];
+    const WIND = [1.7, 0, .75];
+    const LIGHT_N = normalize(LIGHT);
+    const HALF = normalize(add(LIGHT_N, CAM_D));
+    const LAYERS = [
+      [6, 1, .34, 80, 2, 5.2, .70, 0, 1],
+      [6, .80, .30, 58, 2.3, 5.5, .50, Math.PI / 6, .95],
+      [5, .62, .27, 40, 2.6, 5.8, .35, .30, .90],
+      [4, .46, .24, 26, 2.9, 6.1, .20, .90, .85]
+    ];
+    const BACKGROUND_FLOWERS = [
+      ["rose", -1.55, .80, -1.25, .27, 0],
+      ["tulip", 1.55, .80, -1.25, .27, .8],
+      ["tulip", -1.75, -.05, -1.35, .23, 1.5],
+      ["rose", 1.75, -.05, -1.35, .23, 2.3],
+      ["rose", -1.30, -.72, -1.15, .25, 3.1],
+      ["tulip", 1.30, -.72, -1.15, .25, 3.9],
+      ["tulip", -.35, 1.38, -1.45, .22, 4.7],
+      ["rose", .35, -1.05, -1.45, .22, 5.5]
+    ];
+    const BG_PALETTE = {
+      rose: [.88, .035, .12],
+      tulip: [.10, .24, .98]
+    };
+    const STOPS = [
+      [.70, .02, .20], [1, .12, .38], [1, .42, .62], [1, .80, .84]
+    ];
+    const U = 64;
+    const V = 45;
+    const NC = 2600;
+    const pet = [];
+    const rng = makeRng(11);
+    let width = 0, height = 0, dpr = 1, cw = 7, ch = 13, cols = 0, rows = 0;
+    let firstOn = new Float32Array(0), settle = new Float32Array(0);
+    let stars = [];
+    let lastT = 0, lastFrame = 0, startTime = performance.now();
+
+    function makeRng(seed) {
+      let state = seed >>> 0;
+      return () => {
+        state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+        return state / 4294967296;
+      };
+    }
+
+    function normal(rngFn) {
+      const a = Math.max(rngFn(), 1e-12);
+      return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * rngFn());
+    }
+
+    function add(a, b) { return a.map((v, i) => v + b[i]); }
+    function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function normalize(v) {
+      const length = Math.hypot(v[0], v[1], v[2]) || 1;
+      return v.map(x => x / length);
+    }
+    function smooth(a, b, x) {
+      const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return k * k * (3 - 2 * k);
+    }
+    function clamp(x, low, high) { return Math.max(low, Math.min(high, x)); }
+
+    for (let li = 0; li < LAYERS.length; li++) {
+      const [count, length, petalWidth, open, t0, t1, curl, azimuth, tint] = LAYERS[li];
+      for (let k = 0; k < count; k++) {
+        pet.push({
+          theta: azimuth + 2 * Math.PI * k / count + (rng() * .16 - .08),
+          length: length * (.95 + rng() * .10),
+          width: petalWidth,
+          open: open * Math.PI / 180,
+          t0: t0 + (rng() * .2 - .1),
+          t1,
+          curl,
+          tint: tint * (.8 + rng() * .3),
+          delay: BLOW_START + .22 * li + rng() * .35
+        });
+      }
+    }
+
+    const P = pet.length;
+    const NPET = P * U * V;
+    const TOTAL = NPET + NC;
+    const C_R = new Float32Array(NC);
+    const C_A = new Float32Array(NC);
+    const C_COL = new Float32Array(NC * 3);
+    const C_JIT = new Float32Array(NC * 3);
+    const C_PID = new Uint16Array(NC);
+    const JIT = new Float32Array(NPET * 3);
+    const PID = new Uint16Array(NPET);
+    const bgPetIdx = [];
+    const bgCentreIdx = [];
+    for (let p = 0; p < P; p++) {
+      for (let u = 0; u < U; u += 3) {
+        for (let v = 0; v < V; v += 3) bgPetIdx.push((p * U + u) * V + v);
+      }
+    }
+    for (let i = 0; i < NC; i += 4) bgCentreIdx.push(i);
+    const BG_INDICES = bgPetIdx.concat(bgCentreIdx.map(i => NPET + i));
+    const bgRng = makeRng(771);
+    const BG_DYNAMICS = BACKGROUND_FLOWERS.map(() => {
+      const jx = new Float32Array(BG_INDICES.length);
+      const jy = new Float32Array(BG_INDICES.length);
+      const jz = new Float32Array(BG_INDICES.length);
+      const pid = new Uint16Array(BG_INDICES.length);
+      for (let i = 0; i < BG_INDICES.length; i++) {
+        jx[i] = normal(bgRng) * .25;
+        jy[i] = normal(bgRng) * .25;
+        jz[i] = normal(bgRng) * .4;
+        pid[i] = Math.floor(bgRng() * 10000);
+      }
+      return { jx, jy, jz, pid };
+    });
+
+    for (let i = 0; i < NPET; i++) {
+      JIT[i * 3] = normal(rng) * .6;
+      JIT[i * 3 + 1] = normal(rng) * .6;
+      JIT[i * 3 + 2] = normal(rng) * .9;
+      PID[i] = Math.floor(rng() * 10000);
+    }
+    for (let i = 0; i < NC; i++) {
+      C_R[i] = Math.sqrt((i + .5) / NC);
+      C_A[i] = i * 2.39996323;
+      C_JIT[i * 3] = normal(rng) * .5;
+      C_JIT[i * 3 + 1] = normal(rng) * .5;
+      C_JIT[i * 3 + 2] = normal(rng) * .9;
+      C_PID[i] = Math.floor(rng() * 10000);
+      const mix = C_R[i];
+      C_COL[i * 3] = 1;
+      C_COL[i * 3 + 1] = .85 * (1 - mix) + .45 * mix;
+      C_COL[i * 3 + 2] = .35 * (1 - mix) + .08 * mix;
+    }
+
+    function buildGeometry(t) {
+      const x = new Float32Array(TOTAL), y = new Float32Array(TOTAL), z = new Float32Array(TOTAL);
+      const nx = new Float32Array(TOTAL), ny = new Float32Array(TOTAL), nz = new Float32Array(TOTAL);
+      const cr = new Float32Array(TOTAL), cg = new Float32Array(TOTAL), cb = new Float32Array(TOTAL);
+      const ao = new Float32Array(TOTAL), delay = new Float32Array(TOTAL);
+      const uStops = [];
+      for (let ui = 0; ui < U; ui++) {
+        const q = ui / (U - 1) * (STOPS.length - 1);
+        const i0 = Math.min(Math.floor(q), STOPS.length - 2);
+        const f = q - i0;
+        uStops.push(STOPS[i0].map((v, c) => v * (1 - f) + STOPS[i0 + 1][c] * f));
+      }
+
+      for (let pi = 0; pi < P; pi++) {
+        const p = pet[pi];
+        const prog = smooth(p.t0, p.t1, t);
+        const alpha = 6 * Math.PI / 180 + (p.open - 6 * Math.PI / 180) * prog;
+        let rho = 0, zline = 0;
+        for (let ui = 0; ui < U; ui++) {
+          const u = ui / (U - 1);
+          const phi = alpha * (.25 + .75 * u) + p.curl * prog * u * u;
+          rho += Math.sin(phi) * p.length / (U - 1);
+          zline += Math.cos(phi) * p.length / (U - 1);
+          const w = p.width * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.6)), .7);
+          for (let vi = 0; vi < V; vi++) {
+            const v = -1 + 2 * vi / (V - 1);
+            const offT = v * w;
+            const offN = .55 * v * v * w;
+            const r = .04 + rho - offN * Math.cos(phi);
+            const zz = zline + offN * Math.sin(phi);
+            const th = p.theta;
+            const idx = (pi * U + ui) * V + vi;
+            x[idx] = r * Math.cos(th) - offT * Math.sin(th);
+            y[idx] = r * Math.sin(th) + offT * Math.cos(th);
+            z[idx] = zz;
+            cr[idx] = uStops[ui][0] * p.tint;
+            cg[idx] = uStops[ui][1] * p.tint;
+            cb[idx] = uStops[ui][2] * p.tint;
+            ao[idx] = (.25 + .75 * Math.pow(u, .8)) * (1 - .35 * Math.pow(Math.abs(v), 3));
+            delay[idx] = p.delay;
+          }
+        }
+
+        for (let ui = 0; ui < U; ui++) {
+          for (let vi = 0; vi < V; vi++) {
+            const idx = (pi * U + ui) * V + vi;
+            const u0 = ui === 0 ? ui : ui - 1;
+            const u1 = ui === U - 1 ? ui : ui + 1;
+            const v0 = vi === 0 ? vi : vi - 1;
+            const v1 = vi === V - 1 ? vi : vi + 1;
+            const iu0 = (pi * U + u0) * V + vi, iu1 = (pi * U + u1) * V + vi;
+            const iv0 = (pi * U + ui) * V + v0, iv1 = (pi * U + ui) * V + v1;
+            const dux = x[iu1] - x[iu0], duy = y[iu1] - y[iu0], duz = z[iu1] - z[iu0];
+            const dvx = x[iv1] - x[iv0], dvy = y[iv1] - y[iv0], dvz = z[iv1] - z[iv0];
+            const ax = duy * dvz - duz * dvy;
+            const ay = duz * dvx - dux * dvz;
+            const az = dux * dvy - duy * dvx;
+            const length = Math.hypot(ax, ay, az) || 1;
+            nx[idx] = ax / length;
+            ny[idx] = ay / length;
+            nz[idx] = az / length;
+          }
+        }
+      }
+
+      const rc = .17 * smooth(3, 5.5, t);
+      for (let i = 0; i < NC; i++) {
+        const idx = NPET + i;
+        const radius = C_R[i] * rc;
+        x[idx] = radius * Math.cos(C_A[i]);
+        y[idx] = radius * Math.sin(C_A[i]);
+        z[idx] = .10 + .10 * (1 - C_R[i] * C_R[i]) * smooth(3, 5.5, t);
+        const n = normalize([Math.cos(C_A[i]) * C_R[i] * .7, Math.sin(C_A[i]) * C_R[i] * .7, 1]);
+        nx[idx] = n[0]; ny[idx] = n[1]; nz[idx] = n[2];
+        cr[idx] = C_COL[i * 3]; cg[idx] = C_COL[i * 3 + 1]; cb[idx] = C_COL[i * 3 + 2];
+        ao[idx] = 1;
+        delay[idx] = BLOW_START + 1.15;
+      }
+      return { x, y, z, nx, ny, nz, cr, cg, cb, ao, delay };
+    }
+
+    function rasterize(t, w, h) {
+      const cells = cols * rows;
+      const lum = new Float32Array(cells), depth = new Float32Array(cells);
+      const color = new Float32Array(cells * 3), flying = new Uint8Array(cells), pointId = new Uint16Array(cells);
+      depth.fill(-3);
+      const centerY = h * .56;
+      const scaleFactor = Math.min(w / 960, h / 760) * 285;
+      const scale = smooth(.9, 2.6, t) * (1 + .02 * Math.sin(2 * Math.PI * (t - 6) / 2.4) * smooth(6, 6.8, t));
+      if (scale <= 0) return { lum, depth, color, flying, pointId, centerY, scaleFactor };
+
+      const geometry = buildGeometry(t);
+      const yaw = .4 + .16 * t;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+
+      function drawInstance(kind, size, angle, offset, bgIndex) {
+        const isBackground = bgIndex >= 0;
+        const indices = isBackground ? BG_INDICES : null;
+        const count = isBackground ? indices.length : TOTAL;
+        const c = Math.cos(angle), s = Math.sin(angle);
+        const dynamics = isBackground ? BG_DYNAMICS[bgIndex] : null;
+        for (let j = 0; j < count; j++) {
+          const idx = isBackground ? indices[j] : j;
+          let px = geometry.x[idx] * scale * size;
+          let py = geometry.y[idx] * scale * size;
+          let pz = geometry.z[idx] * scale * size;
+          const rx = px * c - py * s, ry = px * s + py * c;
+          px = rx + offset[0]; py = ry + offset[1]; pz += offset[2];
+
+          const pid = isBackground ? dynamics.pid[j] : (idx < NPET ? PID[idx] : C_PID[idx - NPET]);
+          const jitterScale = isBackground ? size : 1;
+          const jx = isBackground ? dynamics.jx[j] * jitterScale : (idx < NPET ? JIT[idx * 3] : C_JIT[(idx - NPET) * 3]);
+          const jy = isBackground ? dynamics.jy[j] * jitterScale : (idx < NPET ? JIT[idx * 3 + 1] : C_JIT[(idx - NPET) * 3 + 1]);
+          const jz = isBackground ? dynamics.jz[j] * jitterScale : (idx < NPET ? JIT[idx * 3 + 2] : C_JIT[(idx - NPET) * 3 + 2]);
+          const tau = Math.max(0, t - geometry.delay[idx]);
+          const brk = Math.max(0, tau - .3);
+          px += WIND[0] * tau * tau * .45 + jx * Math.pow(brk, 1.5) * .5;
+          py += WIND[1] * tau * tau * .45 + jy * Math.pow(brk, 1.5) * .5;
+          pz += WIND[2] * tau * tau * .45 + jz * Math.pow(brk, 1.5) * .5;
+          pz += .1 * Math.sin(tau * 5 + pid % 7) * brk;
+          const fadeTime = 3 + (pid % 9) / 8 * .8;
+          const fade = clamp(1 - tau / fadeTime, 0, 1);
+          if (fade <= 0) continue;
+
+          let nnx = geometry.nx[idx] * c - geometry.ny[idx] * s;
+          let nny = geometry.nx[idx] * s + geometry.ny[idx] * c;
+          let nnz = geometry.nz[idx];
+          const pointDepth = px * CAM_D[0] + py * CAM_D[1] + pz * CAM_D[2];
+          let nd = nnx * CAM_D[0] + nny * CAM_D[1] + nnz * CAM_D[2];
+          if (nd < 0) { nnx = -nnx; nny = -nny; nnz = -nnz; }
+          nd = Math.abs(nd);
+          const diff = Math.max(nnx * LIGHT_N[0] + nny * LIGHT_N[1] + nnz * LIGHT_N[2], 0);
+          const spec = Math.pow(Math.max(nnx * HALF[0] + nny * HALF[1] + nnz * HALF[2], 0), 24);
+          const ao = geometry.ao[idx];
+          const brightness = (.25 + .95 * diff + .3 * Math.pow(1 - nd, 2)) * (.35 + .65 * ao);
+          const dof = .55 + .45 * clamp((pointDepth + .8) / 1.6, 0, 1);
+          const lumt = clamp((brightness + .45 * spec) * dof * fade, 0, 1);
+          if (lumt <= .03) continue;
+
+          const perspective = 5 / (5 - pointDepth);
+          const sx = px * perspective;
+          const screenUp = (px * CAM_UP[0] + py * CAM_UP[1] + pz * CAM_UP[2]) * perspective;
+          const col = Math.floor((w / 2 + sx * scaleFactor) / cw);
+          const row = Math.floor((centerY - screenUp * scaleFactor) / ch);
+          if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
+          const cell = row * cols + col;
+          if (pointDepth <= depth[cell]) continue;
+
+          let baseR = geometry.cr[idx], baseG = geometry.cg[idx], baseB = geometry.cb[idx];
+          if (isBackground && idx < NPET) {
+            const ui = Math.floor((idx % (U * V)) / V);
+            const shade = .65 + .35 * ui / (U - 1);
+            const palette = BG_PALETTE[kind];
+            baseR = palette[0] * shade; baseG = palette[1] * shade; baseB = palette[2] * shade;
+          }
+          const multiplier = dof * fade;
+          const rgbR = (baseR * brightness * 1.2 + .45 * spec) * multiplier;
+          const rgbG = (baseG * brightness * 1.2 + .45 * spec) * multiplier;
+          const rgbB = (baseB * brightness * 1.2 + .45 * spec) * multiplier;
+          depth[cell] = pointDepth;
+          lum[cell] = lumt;
+          color[cell * 3] = rgbR; color[cell * 3 + 1] = rgbG; color[cell * 3 + 2] = rgbB;
+          flying[cell] = brk > 0 ? 1 : 0;
+          pointId[cell] = pid;
+        }
+      }
+
+      drawInstance("pink", 1, yaw, [0, 0, 0], -1);
+      for (let i = 0; i < BACKGROUND_FLOWERS.length; i++) {
+        const [kind, sx, sy, depthOffset, size, phase] = BACKGROUND_FLOWERS[i];
+        const offset = [
+          sx * CAM_RIGHT[0] + sy * CAM_UP[0] + depthOffset * CAM_D[0],
+          sx * CAM_RIGHT[1] + sy * CAM_UP[1] + depthOffset * CAM_D[1],
+          sx * CAM_RIGHT[2] + sy * CAM_UP[2] + depthOffset * CAM_D[2]
+        ];
+        drawInstance(kind, size, yaw + phase, offset, i);
+      }
+      return { lum, depth, color, flying, pointId, centerY, scaleFactor };
+    }
+
+    let scaleFactor = 1;
+    function drawText(t, scene, w, h) {
+      const { lum, depth, color, flying, pointId, centerY } = scene;
+      const filled = new Uint8Array(cols * rows);
+      for (let i = 0; i < filled.length; i++) filled[i] = lum[i] > .03 ? 1 : 0;
+      if (t < lastT) firstOn.fill(Infinity);
+      lastT = t;
+      if (t < 5.5) {
+        for (let i = 0; i < filled.length; i++) {
+          if (filled[i] && !Number.isFinite(firstOn[i])) firstOn[i] = t;
+          else if (!filled[i]) firstOn[i] = Infinity;
+        }
+      }
+
+      const backdrop = baseCtx.createRadialGradient(w * .5, h * .53, 5, w * .5, h * .53, Math.max(w, h) * .72);
+      backdrop.addColorStop(0, "rgba(77, 25, 68, .28)");
+      backdrop.addColorStop(.52, "rgba(27, 24, 46, .22)");
+      backdrop.addColorStop(1, "#05040b");
+      baseCtx.fillStyle = backdrop;
+      baseCtx.fillRect(0, 0, w, h);
+      for (const star of stars) {
+        const alpha = .08 + .16 * (.5 + .5 * Math.sin(t * 1.3 + star.phase));
+        baseCtx.fillStyle = `rgba(218, 210, 255, ${alpha})`;
+        baseCtx.fillRect(star.x, star.y, star.size, star.size);
+      }
+      baseCtx.font = "bold 11px Consolas, Menlo, monospace";
+      baseCtx.textBaseline = "top";
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          const cell = row * cols + col;
+          if (!filled[cell]) continue;
+          const l = lum[cell];
+          const f = depth[cell];
+          const right = col + 1 < cols && filled[cell + 1] ? depth[cell + 1] : -3;
+          const left = col > 0 && filled[cell - 1] ? depth[cell - 1] : -3;
+          const down = row + 1 < rows && filled[cell + cols] ? depth[cell + cols] : -3;
+          const up = row > 0 && filled[cell - cols] ? depth[cell - cols] : -3;
+          const jump = Math.max(Math.abs(f - right), Math.abs(f - left), Math.abs(f - down), Math.abs(f - up));
+          const edge = jump > .35 && (jump > 2 || f >= Math.max(right, left, down, up));
+          const gx = (right - left) / cw, gy = (down - up) / ch;
+          const angle = (Math.atan2(-gx, -gy) * 180 / Math.PI + 360) % 180;
+          let char = RAMP[Math.max(0, Math.min(RAMP.length - 1, Math.floor(l * (RAMP.length - 1))))];
+          if (l > .86) char = MESSAGE[(row * cols + col) % MESSAGE.length];
+          if (edge) char = angle < 22.5 || angle >= 157.5 ? "-" : angle < 67.5 ? "/" : angle < 112.5 ? "|" : "\\";
+          if (flying[cell]) char = "let it bloom"[pointId[cell] % 12];
+
+          let r = color[cell * 3], g = color[cell * 3 + 1], b = color[cell * 3 + 2];
+          const glitching = t < 5.5 && t - firstOn[cell] < settle[cell];
+          if (glitching) {
+            char = GLITCH[Math.floor(Math.random() * GLITCH.length)];
+            r = r * .5 + .45; g = g * .5 + .45; b = b * .5 + .45;
+          }
+          r = Math.floor(clamp(r, 0, 1) * 255 / 10) * 10;
+          g = Math.floor(clamp(g, 0, 1) * 255 / 10) * 10;
+          b = Math.floor(clamp(b, 0, 1) * 255 / 10) * 10;
+          if (r + g + b === 0) continue;
+          baseCtx.fillStyle = `rgb(${r},${g},${b})`;
+          baseCtx.fillText(char, col * cw, row * ch);
+        }
+      }
+
+      const textRow = Math.floor(centerY / ch);
+      if (t < .3 && (t * 2.2) % 1 < .55) {
+        drawOverlayText("_", cols >> 1, textRow, [220, 230, 255]);
+      } else if (t >= .3 && t < .85) {
+        const n = Math.floor((t - .3) / .55 * TYPED.length) + 1;
+        const text = TYPED.slice(0, n) + "_";
+        const c0 = (cols >> 1) - Math.floor(TYPED.length / 2);
+        for (let i = 0; i < text.length; i++) drawOverlayText(text[i], c0 + i, textRow, [220, 230, 255]);
+      } else if (t >= .85 && t < 1.3) {
+        const fade = 1 - (t - .85) / .45;
+        const c0 = (cols >> 1) - Math.floor(TYPED.length / 2);
+        for (let i = 0; i < TYPED.length; i++) {
+          const char = Math.random() < .6 ? GLITCH[Math.floor(Math.random() * GLITCH.length)] : TYPED[i];
+          if (Math.random() < fade) {
+            const v = Math.floor(255 * fade);
+            drawOverlayText(char, c0 + i, textRow, [v, v * .6, v * .75]);
+          }
+        }
+      } else if (t > 9.35 && (t * 2.2) % 1 < .55) {
+        drawOverlayText("_", cols >> 1, textRow, [220, 230, 255]);
+      }
+    }
+
+    function drawOverlayText(char, col, row, rgb) {
+      baseCtx.fillStyle = `rgb(${Math.floor(rgb[0])},${Math.floor(rgb[1])},${Math.floor(rgb[2])})`;
+      baseCtx.fillText(char, col * cw, row * ch);
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = base.width = Math.round(width * dpr);
+      canvas.height = base.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      baseCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      baseCtx.font = "bold 11px Consolas, Menlo, monospace";
+      cw = baseCtx.measureText("M").width;
+      ch = 13;
+      cols = Math.floor(width / cw);
+      rows = Math.floor(height / ch);
+      firstOn = new Float32Array(cols * rows);
+      firstOn.fill(Infinity);
+      settle = new Float32Array(cols * rows);
+      const settleRng = makeRng(19);
+      for (let i = 0; i < settle.length; i++) settle[i] = .12 + settleRng() * .5;
+      const starRng = makeRng(404);
+      stars = Array.from({ length: 76 }, () => ({
+        x: starRng() * width,
+        y: starRng() * height,
+        size: .5 + starRng() * 1.2,
+        phase: starRng() * Math.PI * 2
+      }));
+      for (let i = 0; i < glowCanvases.length; i++) {
+        const divisor = i === 0 ? 5 : 18;
+        glowCanvases[i].width = Math.max(1, Math.floor(canvas.width / divisor));
+        glowCanvases[i].height = Math.max(1, Math.floor(canvas.height / divisor));
+      }
+    }
+
+    function compositeGlow() {
+      ctx.clearRect(0, 0, width, height);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.drawImage(base, 0, 0, width, height);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = .36;
+      for (let i = 0; i < glowCanvases.length; i++) {
+        const small = glowCanvases[i];
+        glowContexts[i].clearRect(0, 0, small.width, small.height);
+        glowContexts[i].drawImage(base, 0, 0, small.width, small.height);
+        ctx.drawImage(small, 0, 0, width, height);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function frame(now) {
+      if (now - lastFrame < 1000 / FPS) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      lastFrame = now;
+      const t = ((now - startTime) / 1000 + 4.9) % DURATION;
+      const scene = rasterize(t, width, height);
+      drawText(t, scene, width, height);
+      compositeGlow();
+      requestAnimationFrame(frame);
+    }
+
+    resize();
+    window.addEventListener("resize", resize);
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
