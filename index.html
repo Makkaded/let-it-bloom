@@ -398,6 +398,112 @@
       return { x, y, z, nx, ny, nz, cr, cg, cb, ao, delay };
     }
 
+    function drawTeddy(t, w, h) {
+      const size = Math.min(w, h) * .19;
+      const bob = Math.sin(t * .9) * size * .025;
+      const sway = Math.sin(t * .55) * .035;
+      const x = w * .79;
+      const y = h * .57 + bob;
+
+      baseCtx.save();
+      baseCtx.translate(x, y);
+      baseCtx.rotate(sway);
+      baseCtx.globalAlpha = .58;
+      baseCtx.shadowColor = "rgba(255, 174, 193, .32)";
+      baseCtx.shadowBlur = size * .18;
+
+      const fur = baseCtx.createLinearGradient(-size * .42, -size * .45, size * .42, size * .50);
+      fur.addColorStop(0, "#e9bc91");
+      fur.addColorStop(.52, "#bd855f");
+      fur.addColorStop(1, "#80583f");
+
+      function blob(px, py, rx, ry, rotation) {
+        baseCtx.save();
+        baseCtx.translate(px, py);
+        baseCtx.rotate(rotation || 0);
+        baseCtx.beginPath();
+        baseCtx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        baseCtx.fillStyle = fur;
+        baseCtx.fill();
+        baseCtx.strokeStyle = "rgba(255, 226, 203, .32)";
+        baseCtx.lineWidth = Math.max(1, size * .012);
+        baseCtx.stroke();
+        baseCtx.restore();
+      }
+
+      const headY = -size * .28;
+      const bodyY = size * .20;
+      blob(-size * .23, headY - size * .12, size * .16, size * .17, -.28);
+      blob(size * .23, headY - size * .12, size * .16, size * .17, .28);
+      baseCtx.shadowBlur = 0;
+      blob(0, bodyY, size * .34, size * .40, 0);
+      blob(-size * .34, bodyY - size * .03, size * .16, size * .29, -.48 + sway);
+      blob(size * .34, bodyY - size * .03, size * .16, size * .29, .48 + sway);
+      blob(-size * .20, size * .48, size * .19, size * .14, -.18);
+      blob(size * .20, size * .48, size * .19, size * .14, .18);
+
+      const headGrad = baseCtx.createRadialGradient(-size * .13, headY - size * .19, size * .02, 0, headY, size * .34);
+      headGrad.addColorStop(0, "#f2d2ad");
+      headGrad.addColorStop(.7, "#d5a176");
+      headGrad.addColorStop(1, "#9a684a");
+      baseCtx.beginPath();
+      baseCtx.ellipse(0, headY, size * .31, size * .29, 0, 0, Math.PI * 2);
+      baseCtx.fillStyle = headGrad;
+      baseCtx.fill();
+      baseCtx.strokeStyle = "rgba(255, 232, 210, .4)";
+      baseCtx.lineWidth = Math.max(1, size * .012);
+      baseCtx.stroke();
+
+      for (const ex of [-1, 1]) {
+        baseCtx.beginPath();
+        baseCtx.ellipse(ex * size * .115, headY - size * .015, size * .025, size * .035, 0, 0, Math.PI * 2);
+        baseCtx.fillStyle = "#39251e";
+        baseCtx.fill();
+        baseCtx.beginPath();
+        baseCtx.arc(ex * size * .122, headY - size * .027, size * .008, 0, Math.PI * 2);
+        baseCtx.fillStyle = "#fff2df";
+        baseCtx.fill();
+      }
+      baseCtx.beginPath();
+      baseCtx.ellipse(0, headY + size * .085, size * .105, size * .073, 0, 0, Math.PI * 2);
+      baseCtx.fillStyle = "#f3d9bd";
+      baseCtx.fill();
+      baseCtx.beginPath();
+      baseCtx.moveTo(-size * .045, headY + size * .078);
+      baseCtx.quadraticCurveTo(0, headY + size * .025, size * .045, headY + size * .078);
+      baseCtx.quadraticCurveTo(0, headY + size * .12, -size * .045, headY + size * .078);
+      baseCtx.fillStyle = "#56352d";
+      baseCtx.fill();
+      baseCtx.strokeStyle = "rgba(70, 38, 35, .9)";
+      baseCtx.lineWidth = Math.max(1, size * .008);
+      baseCtx.beginPath();
+      baseCtx.moveTo(0, headY + size * .12);
+      baseCtx.quadraticCurveTo(-size * .035, headY + size * .17, -size * .08, headY + size * .145);
+      baseCtx.moveTo(0, headY + size * .12);
+      baseCtx.quadraticCurveTo(size * .035, headY + size * .17, size * .08, headY + size * .145);
+      baseCtx.stroke();
+
+      const beat = 1 + .09 * Math.sin(t * 3.2);
+      baseCtx.save();
+      baseCtx.translate(0, bodyY + size * .015);
+      baseCtx.scale(beat, beat);
+      baseCtx.beginPath();
+      baseCtx.moveTo(0, size * .17);
+      baseCtx.bezierCurveTo(-size * .10, size * .10, -size * .16, size * .035, -size * .13, -size * .015);
+      baseCtx.bezierCurveTo(-size * .10, -size * .07, -size * .035, -size * .055, 0, -size * .01);
+      baseCtx.bezierCurveTo(size * .035, -size * .055, size * .10, -size * .07, size * .13, -size * .015);
+      baseCtx.bezierCurveTo(size * .16, size * .035, size * .10, size * .10, 0, size * .17);
+      const heart = baseCtx.createLinearGradient(0, -size * .07, 0, size * .18);
+      heart.addColorStop(0, "#ff8ba9");
+      heart.addColorStop(1, "#d82761");
+      baseCtx.fillStyle = heart;
+      baseCtx.shadowColor = "rgba(255, 87, 136, .72)";
+      baseCtx.shadowBlur = size * .16;
+      baseCtx.fill();
+      baseCtx.restore();
+      baseCtx.restore();
+    }
+
     function rasterize(t, w, h) {
       const cells = cols * rows;
       const lum = new Float32Array(cells), depth = new Float32Array(cells);
@@ -522,6 +628,7 @@
         baseCtx.fillStyle = `rgba(218, 210, 255, ${alpha})`;
         baseCtx.fillRect(star.x, star.y, star.size, star.size);
       }
+      drawTeddy(t, w, h);
       baseCtx.font = "bold 11px Consolas, Menlo, monospace";
       baseCtx.textBaseline = "top";
       for (let row = 0; row < rows; row++) {
