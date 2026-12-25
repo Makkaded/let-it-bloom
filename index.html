@@ -504,6 +504,81 @@
       baseCtx.restore();
     }
 
+    function drawTeddyAscii(t, w, h) {
+      const art = [
+        "      .####.     .####.      ",
+        "     .######.   .######.     ",
+        "      #################      ",
+        "    .###################.    ",
+        "   #######################   ",
+        "  #########################  ",
+        "  ######  .         . ######  ",
+        "  ######    @     @   ######  ",
+        "   #####       ^     #####    ",
+        "     ####    (___)   ####      ",
+        "       #################       ",
+        "      /#################\\      ",
+        "     /###################\\     ",
+        "    |#####################|    ",
+        "    |######### ♥ #########|    ",
+        "    |#####################|    ",
+        "     \\###################/     ",
+        "      ###|           |###      ",
+        "    .####|           |####.    ",
+        "    #####/           \\#####     ",
+        "   (######)         (######)   "
+      ];
+      const palette = ["#734a40", "#8d5b49", "#a96f53", "#c58a65", "#e0aa7c"];
+      const fontSize = Math.max(9, Math.min(11, Math.round(Math.min(w, h) * .014)));
+      const xStep = fontSize * .62;
+      const yStep = fontSize * 1.18;
+      const rowWidth = Math.max(...art.map(line => line.length));
+      const bob = Math.sin(t * .9) * fontSize * .32;
+      const sway = Math.sin(t * .55) * .035;
+      const originX = w * .85;
+      const originY = h * .39 + bob;
+      const beat = 1 + .12 * Math.sin(t * 3.2);
+      baseCtx.save();
+      baseCtx.translate(originX, originY);
+      baseCtx.rotate(sway);
+      baseCtx.globalAlpha = .88;
+      baseCtx.font = `bold ${fontSize}px Consolas, Menlo, monospace`;
+      baseCtx.textBaseline = "middle";
+      baseCtx.textAlign = "center";
+      baseCtx.shadowColor = "rgba(255, 181, 207, .32)";
+      baseCtx.shadowBlur = fontSize * 1.4;
+
+      for (let row = 0; row < art.length; row++) {
+        const line = art[row].padStart(rowWidth).padEnd(rowWidth);
+        for (let col = 0; col < line.length; col++) {
+          const char = line[col];
+          if (char === " ") continue;
+          const px = (col - (rowWidth - 1) / 2) * xStep;
+          const py = (row - (art.length - 1) / 2) * yStep;
+          if (char === "♥") {
+            baseCtx.save();
+            baseCtx.translate(px, py);
+            baseCtx.scale(beat, beat);
+            baseCtx.font = `bold ${fontSize * 2}px Georgia, serif`;
+            baseCtx.fillStyle = "#ff789f";
+            baseCtx.shadowColor = "rgba(255, 65, 130, .95)";
+            baseCtx.shadowBlur = fontSize * 2.2;
+            baseCtx.fillText(char, 0, 0);
+            baseCtx.restore();
+            baseCtx.font = `bold ${fontSize}px Consolas, Menlo, monospace`;
+            baseCtx.shadowColor = "rgba(255, 181, 207, .32)";
+            baseCtx.shadowBlur = fontSize * 1.4;
+            continue;
+          }
+          const edge = "|/\\()_".includes(char);
+          const level = edge ? 1 : Math.max(0, Math.min(4, Math.floor((Math.sin(row * .42 + col * .18) + 1) * 2)));
+          baseCtx.fillStyle = char === "@" || char === "^" ? "#492d2a" : char === "." ? "#e5b58d" : palette[level];
+          baseCtx.fillText(char, px, py);
+        }
+      }
+      baseCtx.restore();
+    }
+
     function rasterize(t, w, h) {
       const cells = cols * rows;
       const lum = new Float32Array(cells), depth = new Float32Array(cells);
@@ -628,7 +703,7 @@
         baseCtx.fillStyle = `rgba(218, 210, 255, ${alpha})`;
         baseCtx.fillRect(star.x, star.y, star.size, star.size);
       }
-      drawTeddy(t, w, h);
+      drawTeddyAscii(t, w, h);
       baseCtx.font = "bold 11px Consolas, Menlo, monospace";
       baseCtx.textBaseline = "top";
       for (let row = 0; row < rows; row++) {
