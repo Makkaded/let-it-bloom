@@ -504,31 +504,27 @@
       baseCtx.restore();
     }
 
-    function drawTeddyAscii(t, w, h) {
+    function drawBeagleAscii(t, w, h) {
       const art = [
-        "      .####.     .####.      ",
-        "     .######.   .######.     ",
-        "      #################      ",
-        "    .###################.    ",
-        "   #######################   ",
-        "  #########################  ",
-        "  ######  .         . ######  ",
-        "  ######    @     @   ######  ",
-        "   #####       ^     #####    ",
-        "     ####    (___)   ####      ",
-        "       #################       ",
-        "      /#################\\      ",
-        "     /###################\\     ",
-        "    |#####################|    ",
-        "    |######### ♥ #########|    ",
-        "    |#####################|    ",
-        "     \\###################/     ",
-        "      ###|           |###      ",
-        "    .####|           |####.    ",
-        "    #####/           \\#####     ",
-        "   (######)         (######)   "
+        "             .########.          ",
+        "          .##############.        ",
+        "         ##################.      ",
+        "    EEEE/####  @    @  #####\\EEE  ",
+        "    EEEE|####     ^    ########|EEE",
+        "       .#####   (___)  ###########o",
+        "       |##########################/",
+        "        \\########################/",
+        "      .#########################.",
+        "     /##########################\\",
+        "    |###########==###############|",
+        "    |########### ♥ ##############|",
+        "     \\##########################/",
+        "       ##|                |##",
+        "      /###\\              /###\\",
+        "     (####)              (####)",
+        "   ~~~"
       ];
-      const palette = ["#734a40", "#8d5b49", "#a96f53", "#c58a65", "#e0aa7c"];
+      const palette = ["#714b3c", "#946348", "#b57b54", "#d39a6c", "#edc091"];
       const fontSize = Math.max(9, Math.min(11, Math.round(Math.min(w, h) * .014)));
       const xStep = fontSize * .62;
       const yStep = fontSize * 1.18;
@@ -545,7 +541,7 @@
       baseCtx.font = `bold ${fontSize}px Consolas, Menlo, monospace`;
       baseCtx.textBaseline = "middle";
       baseCtx.textAlign = "center";
-      baseCtx.shadowColor = "rgba(255, 181, 207, .32)";
+      baseCtx.shadowColor = "rgba(255, 181, 207, .30)";
       baseCtx.shadowBlur = fontSize * 1.4;
 
       for (let row = 0; row < art.length; row++) {
@@ -553,6 +549,12 @@
         for (let col = 0; col < line.length; col++) {
           const char = line[col];
           if (char === " ") continue;
+          if (char === "~") {
+            const wag = Math.sin(t * 5) > 0 ? "~" : "≈";
+            baseCtx.fillStyle = "#815640";
+            baseCtx.fillText(wag, (col - (rowWidth - 1) / 2) * xStep, (row - (art.length - 1) / 2) * yStep);
+            continue;
+          }
           const px = (col - (rowWidth - 1) / 2) * xStep;
           const py = (row - (art.length - 1) / 2) * yStep;
           if (char === "♥") {
@@ -572,7 +574,11 @@
           }
           const edge = "|/\\()_".includes(char);
           const level = edge ? 1 : Math.max(0, Math.min(4, Math.floor((Math.sin(row * .42 + col * .18) + 1) * 2)));
-          baseCtx.fillStyle = char === "@" || char === "^" ? "#492d2a" : char === "." ? "#e5b58d" : palette[level];
+          baseCtx.fillStyle = char === "@" || char === "^" || char === "o" ? "#382820"
+            : char === "E" ? "#4c3028"
+            : char === "." ? "#f0cca5"
+            : char === "=" ? "#73a9dc"
+            : palette[level];
           baseCtx.fillText(char, px, py);
         }
       }
@@ -703,7 +709,6 @@
         baseCtx.fillStyle = `rgba(218, 210, 255, ${alpha})`;
         baseCtx.fillRect(star.x, star.y, star.size, star.size);
       }
-      drawTeddyAscii(t, w, h);
       baseCtx.font = "bold 11px Consolas, Menlo, monospace";
       baseCtx.textBaseline = "top";
       for (let row = 0; row < rows; row++) {
